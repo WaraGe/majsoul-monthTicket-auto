@@ -2,7 +2,7 @@ import asyncio
 import logging
 import random
 import uuid
-import json
+from websockets.exceptions import WebSocketException
 import aiohttp
 import os
 
@@ -25,9 +25,33 @@ async def main():
 
 
     lobby, channel, version_to_force, accessTokenFromPassport = await connect()
-    await login(lobby, version_to_force, accessTokenFromPassport)
+    try:
+        if not await login(lobby, version_to_force, accessTokenFromPassport):
+            raise RuntimeError("Majsoul authentication failed")
+    finally:
+        await channel.close()
 
-    await channel.close()
+
+async def gateway_endpoints(session, config):
+    player = next((item for item in config["ip"] if item.get("name") == "player"), config["ip"][0])
+    routes = sorted(player.get("gateways") or [], key=lambda r: r.get("id") != "route-main")
+    endpoints = []
+    for route in routes:
+        url = route.get("url") or ""
+        if url.startswith(("https://", "wss://")):
+            endpoints.append(url.replace("https://", "wss://", 1))
+    if endpoints:
+        return endpoints
+
+    # Older clients use an HTTP discovery service instead of direct sockets.
+    regions = player.get("region_urls")
+    if not regions:
+        raise RuntimeError("No player gateways or region_urls in game config")
+    async with session.get(regions[0]["url"] + "?service=ws-gateway&protocol=ws&ssl=true") as res:
+        res.raise_for_status()
+        servers = (await res.json())["servers"]
+    random.shuffle(servers)
+    return [f"wss://{server}/gateway" for server in servers]
 
 
 async def connect():
@@ -40,21 +64,9 @@ async def connect():
 
         async with session.get("{}v{}/config.json".format(MS_HOST, version)) as res:
             config = await res.json()
-            logging.info(f"Config: {config}")
-
-            url = config["ip"][0]["region_urls"][0]["url"]
             passport_url = config["yo_service_url"][0]
-            print(passport_url)
 
-        async with session.get(url + "?service=ws-gateway&protocol=ws&ssl=true") as res:
-            servers = await res.json()
-            # mjjpgs.mahjongsoul.com:9663
-            logging.info(f"Available servers: {servers}")
-
-            servers = servers["servers"]
-            server = random.choice(servers)
-            endpoint = "wss://{}/gateway".format(server)
-
+        endpoints = await gateway_endpoints(session, config)
         async with session.post(
             passport_url + "/user/login/",
             data={
@@ -64,17 +76,20 @@ async def connect():
             },
         ) as res:
             passport = await res.json()
-            accessTokenFromPassport = passport["accessToken"]
+            accessTokenFromPassport = passport.get("accessToken")
+            if not accessTokenFromPassport:
+                raise RuntimeError(f"Passport returned no accessToken (HTTP {res.status})")
 
-    logging.info(f"Chosen endpoint: {endpoint}")
-    channel = MSRPCChannel(endpoint)
-
-    lobby = Lobby(channel)
-
-    await channel.connect(MS_HOST)
-    logging.info("Connection was established")
-
-    return lobby, channel, version_to_force, accessTokenFromPassport
+    for endpoint in endpoints:
+        channel = MSRPCChannel(endpoint)
+        try:
+            await channel.connect(MS_HOST.rstrip("/"))
+        except (OSError, asyncio.TimeoutError, WebSocketException) as exc:
+            logging.warning("Gateway %s failed: %s", endpoint, type(exc).__name__)
+            continue
+        logging.info("Connected to %s", endpoint)
+        return Lobby(channel), channel, version_to_force, accessTokenFromPassport
+    raise RuntimeError("No reachable Majsoul gateway")
 
 
 async def login(lobby, version_to_force, accessTokenFromPassport):
@@ -95,7 +110,7 @@ async def login(lobby, version_to_force, accessTokenFromPassport):
     token = res.access_token
     if not token:
         logging.error("Login Error:")
-        logging.error(res)
+        logging.error("OAuth error code: %s", res.error.code)
         return False
 
     # reqOauth2Check = pb.ReqOauth2Check()
@@ -120,6 +135,9 @@ async def login(lobby, version_to_force, accessTokenFromPassport):
     reqOauth2Login.currency_platforms.append(2)
 
     resOauth2Login = await lobby.oauth2_login(reqOauth2Login)
+
+    if resOauth2Login.error.code:
+        raise RuntimeError(f"Login failed (code {resOauth2Login.error.code})")
 
     reqPayMonthTicket = pb.ReqCommon()
     resPayMonthTicket = await lobby.pay_month_ticket(reqPayMonthTicket)
