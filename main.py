@@ -3,6 +3,7 @@ import logging
 import random
 import uuid
 import time
+import re
 from urllib.parse import urlsplit
 from websockets.exceptions import WebSocketException
 import aiohttp
@@ -12,13 +13,10 @@ from ms.base import MSRPCChannel
 from ms.rpc import Lobby
 import ms.protocol_pb2 as pb
 
-uid = os.getenv("UID", "default_uid")
-token = os.getenv("TOKEN", "default_token")
-
-deviceId = f"web|{uid}"
-
+uid = os.environ["UID"]
+login_token = os.environ["TOKEN"]
+JP_OAUTH = 21
 MS_HOST = "https://game.mahjongsoul.com/"
-PASSPORT_HOST = "https://passport.mahjongsoul.com/"
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s: %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
 
@@ -26,9 +24,9 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s: %(mes
 async def main():
 
 
-    lobby, channel, version_to_force, accessTokenFromPassport = await connect()
+    lobby, channel, product_version = await connect()
     try:
-        if not await login(lobby, version_to_force, accessTokenFromPassport):
+        if not await login(lobby, product_version):
             raise RuntimeError("Majsoul authentication failed")
     finally:
         await channel.close()
@@ -97,27 +95,20 @@ async def connect():
             version = await res.json()
             logging.info(f"Version: {version}")
             version = version["version"]
-            version_to_force = version.replace(".w", "")
+            async with session.get(MS_HOST + "index.html") as page:
+                page.raise_for_status()
+                match = re.search(r"""productVersion\s*:\s*["']([^"']+)["']""", await page.text())
+                if not match:
+                    raise RuntimeError("Missing Unity productVersion in index.html")
+                product_version = match.group(1)
 
         async with session.get("{}v{}/config.json".format(MS_HOST, version)) as res:
             config = await res.json()
-            passport_url = config["yo_service_url"][0]
+
 
         endpoints = await gateway_endpoints(session, config)
         route_ids = {r["url"].replace("https://", "wss://", 1): r.get("id")
                      for item in config["ip"] for r in item.get("gateways", []) if r.get("url")}
-        async with session.post(
-            passport_url + "/user/login/",
-            data={
-                "uid": uid,
-                "token": token,
-                "deviceId": deviceId,
-            },
-        ) as res:
-            passport = await res.json()
-            accessTokenFromPassport = passport.get("accessToken")
-            if not accessTokenFromPassport:
-                raise RuntimeError(f"Passport returned no accessToken (HTTP {res.status})")
 
     for endpoint in endpoints:
         channel = MSRPCChannel(endpoint)
@@ -130,26 +121,27 @@ async def connect():
         try:
             if endpoint in route_ids:
                 async with aiohttp.ClientSession() as discovery:
-                    route = await resolve_route(discovery, endpoint, version_to_force, route_ids[endpoint])
-                payload = connection_request(route, int(time.time()))
+                    route = await resolve_route(discovery, endpoint, product_version, route_ids[endpoint])
+                payload = connection_request(route, int(time.time() * 1000))
                 reply = await asyncio.wait_for(
                     channel.send_request(".lq.Route.requestConnection", payload), timeout=12)
                 if reply and reply[0] == 10:
                     raise RuntimeError("Route.requestConnection rejected by gateway")
+                await asyncio.wait_for(channel.send_request(".lq.Route.heartbeat", b""), timeout=10)
                 logging.info("Route.requestConnection replied for %s", route)
         except Exception:
             await channel.close()
             raise
-        return Lobby(channel), channel, version_to_force, accessTokenFromPassport
+        return Lobby(channel), channel, product_version
     raise RuntimeError("No reachable Majsoul gateway")
 
 
-async def login(lobby, version_to_force, accessTokenFromPassport):
-    client_version = f"WebGL_2022-{version_to_force}"
+async def login(lobby, product_version):
+    client_version = f"WebGL_2022-{product_version}"
     logging.info("Starting OAuth with %s", client_version)
     reqFromSoulLess = pb.ReqOauth2Auth()
-    reqFromSoulLess.type = 7
-    reqFromSoulLess.code = accessTokenFromPassport
+    reqFromSoulLess.type = JP_OAUTH
+    reqFromSoulLess.code = login_token
     reqFromSoulLess.uid = uid
     reqFromSoulLess.client_version_string = client_version
 
@@ -161,27 +153,24 @@ async def login(lobby, version_to_force, accessTokenFromPassport):
         logging.error("OAuth error code: %s", res.error.code)
         return False
 
-    # reqOauth2Check = pb.ReqOauth2Check()
-    # reqOauth2Check.type = 7
-    # reqOauth2Check.access_token = token
-    # resOauth2Check = await lobby.oauth2_check(reqOauth2Check)
-    # print(resOauth2Check)
-    # if not resOauth2Check.has_account:
-    #     print("Invalid access token")
-    #     return False
+    check = await lobby.oauth2_check(pb.ReqOauth2Check(type=JP_OAUTH, access_token=token))
+    if not check.has_account:
+        raise RuntimeError(f"OAuth account check failed (code {check.error.code})")
 
     reqOauth2Login = pb.ReqOauth2Login()
-    reqOauth2Login.type = 7
+    reqOauth2Login.type = JP_OAUTH
     reqOauth2Login.access_token = token
 
     reqOauth2Login.reconnect = False
     reqOauth2Login.device.is_browser = True
-    uuid_key = str(uuid.uuid1())
+    uuid_key = str(uuid.uuid4())
     reqOauth2Login.random_key = uuid_key
     reqOauth2Login.client_version_string = client_version
-    reqOauth2Login.client_version.resource = version_to_force
+    reqOauth2Login.client_version.resource = product_version
     reqOauth2Login.gen_access_token = False
-    reqOauth2Login.currency_platforms.append(2)
+    reqOauth2Login.client_version.package = product_version
+    reqOauth2Login.tag = "jp"
+    reqOauth2Login.currency_platforms.extend([1, 3, 5, 9, 12])
 
     resOauth2Login = await lobby.oauth2_login(reqOauth2Login)
 
@@ -192,12 +181,12 @@ async def login(lobby, version_to_force, accessTokenFromPassport):
     reqPayMonthTicket = pb.ReqCommon()
     resPayMonthTicket = await lobby.pay_month_ticket(reqPayMonthTicket)
 
-    print(resPayMonthTicket)
+    logging.info("Monthly ticket response code: %s", resPayMonthTicket.error.code)
 
     reqFetchMonthTicketInfo = pb.ReqCommon()
     resFetchMonthTicketInfo = await lobby.fetch_month_ticket_info(reqFetchMonthTicketInfo)
 
-    print(resFetchMonthTicketInfo)
+    logging.info("Monthly ticket information received")
 
     return True
 
