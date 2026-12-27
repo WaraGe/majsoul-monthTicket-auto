@@ -12,13 +12,19 @@ GitHub Actions で毎日雀魂にログインし、開運御守の報酬を受�
 
 ## 事前準備
 
+<div align="left">
+
 1. ブラウザで雀魂にアクセスします。
 2. `F12`を押して開発者モードを開きます。
 3. `Network`タブに移動し、`login`と検索します。
 4. 検索結果に表示されるxhrまたはfetch形式のloginファイルのペイロードを確認します。
 5. 必要な`token`と`uid`の値をメモしておきます。
 
+</div>
+
 ## 設定方法
+
+<div align="left">
 
 1. GitHubでこのプロジェクトをフォークしてください。
 2. フォークしたプロジェクトで`Settings > Secrets and variables > Actions`に進みます。
@@ -31,18 +37,27 @@ GitHub Actions で毎日雀魂にログインし、開運御守の報酬を受�
 9. 上部の`Actions`タブに進み、`I understand my workflows, go ahead and enable them`ボタンをクリックしてワークフローを有効にします。
 10. 左側の`Workflows`から`Login to Majsoul`タブに進み、`Enable workflow`をクリックします。
 
+</div>
+
 ## テスト方法
+
+<div align="left">
 
 1. ブラウザで雀魂にログインします。
 2. `Actions > Workflows`タブで`Run workflow`をクリックします。
 3. 正常に動作すれば、二重接続のため雀魂のブラウザセッションが強制的に終了されます。
 
+</div>
+
 ## 注意事項
+
+<div align="left">
 
 - GitHub Actionsは、予定された時間から最大30分の遅延が発生することがあります。これはGitHubのサーバー負荷によって異なります。
 - 他人に`token`や`uid`が公開されないように注意してください。
 - GitHub Actionsは60日間リポジトリに更新がないと無効化されます。再度有効にするには、Actionsで`Enable workflow`をクリックしてください。
 
+</div>
 
 ![image](https://github.com/4n3u/majsoul-monthTicket-auto/assets/167657823/87f5cd6f-b08a-409c-80b7-d822a224f1cc)
 

@@ -15,13 +15,19 @@ This project is based on the [mahjong_soul_api](https://github.com/MahjongReposi
 
 ## Prerequisites
 
+<div align="left">
+
 1. Access Majsoul through a browser.
 2. Press `F12` to open developer mode.
 3. Navigate to the `Network` tab and search for `login`.
 4. Check the payload of the xhr or fetch format login file that appears in the search results.
 5. Note down the required `token` and `uid` values.
 
+</div>
+
 ## Setup Instructions
+
+<div align="left">
 
 1. Fork this project on GitHub.
 2. Navigate to `Settings > Secrets and variables > Actions` in your forked project.
@@ -34,17 +40,27 @@ This project is based on the [mahjong_soul_api](https://github.com/MahjongReposi
 9. Go to the `Actions` tab at the top and click the `I understand my workflows, go ahead and enable them` button to activate the workflows.
 10. Navigate to the `Login to Majsoul` tab under `Workflows` on the left and click `Enable workflow`.
 
+</div>
+
 ## Testing Instructions
+
+<div align="left">
 
 1. Log in to Majsoul through a browser.
 2. Click `Run workflow` under the `Actions > Workflows` tab.
 3. If it operates correctly, the browser session of Majsoul will be forcibly terminated due to double connection.
 
+</div>
+
 ## Caution
+
+<div align="left">
 
 - GitHub Actions can be delayed by up to 30 minutes beyond the scheduled time due to server load on GitHub.
 - Be cautious not to disclose your `token` and `uid` to others.
 - GitHub Actions will be disabled if there are no repository updates for 60 days. Please click `Enable workflow` in Actions to reactivate it.
+
+</div>
   
 
 ![image](https://github.com/4n3u/majsoul-monthTicket-auto/assets/167657823/fa01c1d0-ae9c-4d97-8430-808a2b06c329)

@@ -12,13 +12,19 @@ GitHub Actions로 매일 작혼에 로그인해 운수대통 부적을 받고 �
 
 ## 사전 작업
 
+<div align="left">
+
 1. 브라우저로 작혼에 접속합니다.
 2. `F12`를 눌러 개발자 모드에 접근합니다.
 3. `Network` 탭으로 이동한 후 `login`을 검색합니다.
 4. 검색 결과에서 나온 xhr 또는 fetch 형식의 login 파일의 페이로드를 확인합니다.
 5. 필요한 `token`과 `uid` 값을 메모해 두세요.
 
+</div>
+
 ## 설정 방법
+
+<div align="left">
 
 1. 이 프로젝트를 GitHub에서 포크하세요.
 2. 포크한 프로젝트에서 `Settings > Secrets and variables > Actions`로 이동하세요.
@@ -31,18 +37,27 @@ GitHub Actions로 매일 작혼에 로그인해 운수대통 부적을 받고 �
 9. 상단의 `Actions` 탭으로 들어가 `I understand my workflows, go ahead and enable them` 버튼을 눌러 워크플로우를 활성화하세요.
 10. 좌측 `Workflows`에서 `Login to Majsoul` 탭으로 접속해 `Enable workflow`를 클릭하세요.
 
+</div>
+
 ## 테스트 방법
+
+<div align="left">
 
 1. 브라우저를 통해 작혼에 접속하여 로그인합니다.
 2. `Actions > Workflows` 탭에서 `Run workflow`를 누릅니다.
 3. 정상적으로 작동되면 이중 접속으로 인해 브라우저의 작혼이 강제로 종료됩니다.
 
+</div>
+
 ## 주의 사항
+
+<div align="left">
 
 - GitHub Actions는 지정된 스케줄보다 최대 30분 정도 지연될 수 있습니다. 이는 GitHub의 서버 부하에 따라 달라질 수 있습니다.
 - 타인에게 `token` 및 `uid`가 공개되지 않도록 주의해주세요.
 - Github Action은 60일동안 저장소 업데이트가 없으면 워크플로우가 비활성화됩니다. Action에서 Enable workflow를 눌러 다시 활성화시켜 주세요.
 
+</div>
 
 ![image](https://github.com/4n3u/majsoul-monthTicket-auto/assets/167657823/28e1c8c1-5f4b-4bd4-837a-2c19ae7d3eb5)
 
