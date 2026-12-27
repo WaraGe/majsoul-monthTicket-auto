@@ -1,8 +1,13 @@
+<div align="center">
+
 # majsoul-monthTicket-auto
+
 ![image](https://github.com/4n3u/majsoul-monthTicket-auto/assets/167657823/89844790-9a47-40b7-8e65-ed07430f3917)
 ![image](https://github.com/4n3u/majsoul-monthTicket-auto/assets/167657823/720689fa-7237-4d85-8979-c3e768c7f1d9)
 
-[日本語](https://github.com/4n3u/majsoul-monthTicket-auto/blob/main/README-ja.md) [한국어](https://github.com/4n3u/majsoul-monthTicket-auto/blob/main/README-ko.md)
+[한국어](README-ko.md) · [日本語](README-ja.md)
+
+Upstream · [日本語](https://github.com/4n3u/majsoul-monthTicket-auto/blob/main/README-ja.md) [한국어](https://github.com/4n3u/majsoul-monthTicket-auto/blob/main/README-ko.md)
 
 This GitHub Actions workflow logs in to Majsoul daily to collect Fortune Charm rewards and work toward the 8bit Riichi BGM attendance achievement.
 
@@ -41,4 +46,7 @@ This project is based on the [mahjong_soul_api](https://github.com/MahjongReposi
 - Be cautious not to disclose your `token` and `uid` to others.
 - GitHub Actions will be disabled if there are no repository updates for 60 days. Please click `Enable workflow` in Actions to reactivate it.
   
-  ![image](https://github.com/4n3u/majsoul-monthTicket-auto/assets/167657823/fa01c1d0-ae9c-4d97-8430-808a2b06c329)
+
+![image](https://github.com/4n3u/majsoul-monthTicket-auto/assets/167657823/fa01c1d0-ae9c-4d97-8430-808a2b06c329)
+
+</div>
