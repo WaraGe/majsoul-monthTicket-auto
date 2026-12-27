@@ -4,9 +4,10 @@
 
 [日本語](https://github.com/4n3u/majsoul-monthTicket-auto/blob/main/README-ja.md) [한국어](https://github.com/4n3u/majsoul-monthTicket-auto/blob/main/README-ko.md)
 
-This project automates daily logins to Majsoul to achieve the attendance achievement (8bit Riichi BGM) and collect the daily Fortune Charm using GitHub Actions.  
+This GitHub Actions workflow logs in to Majsoul daily to collect Fortune Charm rewards and work toward the 8bit Riichi BGM attendance achievement.
+
 This project is based on the [mahjong_soul_api](https://github.com/MahjongRepository/mahjong_soul_api).
-<br/><br/>
+
 ## Prerequisites
 
 1. Access Majsoul through a browser.
@@ -14,7 +15,7 @@ This project is based on the [mahjong_soul_api](https://github.com/MahjongReposi
 3. Navigate to the `Network` tab and search for `login`.
 4. Check the payload of the xhr or fetch format login file that appears in the search results.
 5. Note down the required `token` and `uid` values.
-<br/><br/>
+
 ## Setup Instructions
 
 1. Fork this project on GitHub.
@@ -27,13 +28,13 @@ This project is based on the [mahjong_soul_api](https://github.com/MahjongReposi
 8. The default connection time is set to 6:05 AM KST daily. If you want to change this, modify the `cron` value in `.github/workflows/main.yml`.
 9. Go to the `Actions` tab at the top and click the `I understand my workflows, go ahead and enable them` button to activate the workflows.
 10. Navigate to the `Login to Majsoul` tab under `Workflows` on the left and click `Enable workflow`.
-<br/><br/>
+
 ## Testing Instructions
 
 1. Log in to Majsoul through a browser.
 2. Click `Run workflow` under the `Actions > Workflows` tab.
 3. If it operates correctly, the browser session of Majsoul will be forcibly terminated due to double connection.
-<br/><br/>
+
 ## Caution
 
 - GitHub Actions can be delayed by up to 30 minutes beyond the scheduled time due to server load on GitHub.
@@ -41,4 +42,3 @@ This project is based on the [mahjong_soul_api](https://github.com/MahjongReposi
 - GitHub Actions will be disabled if there are no repository updates for 60 days. Please click `Enable workflow` in Actions to reactivate it.
   
   ![image](https://github.com/4n3u/majsoul-monthTicket-auto/assets/167657823/fa01c1d0-ae9c-4d97-8430-808a2b06c329)
-
